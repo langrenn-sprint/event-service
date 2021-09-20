@@ -98,8 +98,64 @@ async def test_generate_raceclasses(
         # We check that 12 raceclasses are actually created:
         url = response.headers[hdrs.LOCATION]
         async with session.get(url, headers=headers) as response:
-            raceclasses = await response.json()
             assert response.status == 200
+            raceclasses = await response.json()
             assert "application/json" in response.headers[hdrs.CONTENT_TYPE]
             assert type(raceclasses) is list
+
+            # Check that we have 12 raceclasses:
             assert len(raceclasses) == 12
+
+            # Check sum of contestants is equal to total no of contestants:
+            assert sum(item["no_of_contestants"] for item in raceclasses) == 333
+
+            # Check that we have all raceclasses and that sum pr class is correct:
+            sorted_list = sorted(raceclasses, key=lambda k: k["name"])
+            assert (
+                sorted_list[0]["name"] == "G11"
+                and sorted_list[0]["no_of_contestants"] == 17
+            )
+            assert (
+                sorted_list[1]["name"] == "G12"
+                and sorted_list[1]["no_of_contestants"] == 37
+            )
+            assert (
+                sorted_list[2]["name"] == "G13"
+                and sorted_list[2]["no_of_contestants"] == 29
+            )
+            assert (
+                sorted_list[3]["name"] == "G14"
+                and sorted_list[3]["no_of_contestants"] == 26
+            )
+            assert (
+                sorted_list[4]["name"] == "G15"
+                and sorted_list[4]["no_of_contestants"] == 45
+            )
+            assert (
+                sorted_list[5]["name"] == "G16"
+                and sorted_list[5]["no_of_contestants"] == 36
+            )
+            assert (
+                sorted_list[6]["name"] == "J11"
+                and sorted_list[6]["no_of_contestants"] == 17
+            )
+            assert (
+                sorted_list[7]["name"] == "J12"
+                and sorted_list[7]["no_of_contestants"] == 18
+            )
+            assert (
+                sorted_list[8]["name"] == "J13"
+                and sorted_list[8]["no_of_contestants"] == 29
+            )
+            assert (
+                sorted_list[9]["name"] == "J14"
+                and sorted_list[9]["no_of_contestants"] == 19
+            )
+            assert (
+                sorted_list[10]["name"] == "J15"
+                and sorted_list[10]["no_of_contestants"] == 42
+            )
+            assert (
+                sorted_list[11]["name"] == "J16"
+                and sorted_list[11]["no_of_contestants"] == 18
+            )
