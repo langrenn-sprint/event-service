@@ -12,6 +12,7 @@ from pymongo import AsyncMongoClient
 from app.adapters import (
     CompetitionFormatsAdapter,
     ContestantsAdapter,
+    EventFormatAdapter,
     EventsAdapter,
     LivenessAdapter,
     RaceclassesAdapter,
@@ -126,6 +127,7 @@ async def lifespan(api: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001  # pra
 
     await CompetitionFormatsAdapter.init()
     await ContestantsAdapter.init(db)
+    await EventFormatAdapter.init(db)
     await EventsAdapter.init(db)
     await LivenessAdapter.init(db)
     await RaceclassesAdapter.init(db)

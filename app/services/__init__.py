@@ -5,7 +5,7 @@ from .contestants_service import (
     ContestantNotFoundError,
     ContestantsService,
 )
-from .events_service import EventNotFoundError, EventsService
+from .events_service import EventFormatNotFoundError, EventNotFoundError, EventsService
 from .exceptions import (
     BibAlreadyInUseError,
     CompetitionFormatNotFoundError,
@@ -28,8 +28,6 @@ __all__ = [
     "ContestantNotFoundError",
     "ContestantsService",
     "EventFormatNotFoundError",
-    "EventFormatNotSupportedError",
-    "EventFormatService",
     "EventNotFoundError",
     "EventsService",
     "IllegalValueError",
