@@ -9,9 +9,10 @@ from uuid import UUID
 from app.adapters import (
     CompetitionFormatsAdapter,
     CompetitionFormatsAdapterError,
+    EventFormatAdapter,
     EventsAdapter,
 )
-from app.models import Event
+from app.models import CompetitionFormatUnion, Event
 
 from .exceptions import (
     CompetitionFormatNotFoundError,
@@ -33,6 +34,14 @@ class EventNotFoundError(Exception):
     def __init__(self, message: str) -> None:
         """Initialize the error."""
         # Call the base class constructor with the parameters it needs
+        super().__init__(message)
+
+
+class EventFormatNotFoundError(Exception):
+    """Class representing custom exception for an event without a format copy."""
+
+    def __init__(self, message: str) -> None:
+        """Initialize the error."""
         super().__init__(message)
 
 
@@ -92,7 +101,41 @@ class EventsService:
         if not event:
             msg = f"Event with id {event_id} not found"
             raise EventNotFoundError(msg) from None
+        await EventFormatAdapter.delete_event_format(event_id)
         return await EventsAdapter.delete_event(event_id)
+
+    @classmethod
+    async def get_event_format(cls: Any, event_id: UUID) -> CompetitionFormatUnion:
+        """Get the event's own copy of its competition format."""
+        event = await EventsAdapter.get_event_by_id(event_id)
+        if not event:
+            msg = f"Event with id {event_id} not found"
+            raise EventNotFoundError(msg) from None
+        event_format = await EventFormatAdapter.get_event_format(event_id)
+        if not event_format:
+            msg = f"Event with id {event_id} has no competition format of its own"
+            raise EventFormatNotFoundError(msg) from None
+        return event_format
+
+    @classmethod
+    async def set_event_format(
+        cls: Any, event_id: UUID, event_format: CompetitionFormatUnion
+    ) -> None:
+        """Set or replace the event's own copy of its competition format.
+
+        The event's competition_format (the name) is set to the copy's name,
+        so the name shown is always the name of the format the event uses.
+        Whether the format may be replaced (not once results exist) is
+        checked in event-service-gui.
+        """
+        event = await EventsAdapter.get_event_by_id(event_id)
+        if not event:
+            msg = f"Event with id {event_id} not found"
+            raise EventNotFoundError(msg) from None
+        await EventFormatAdapter.set_event_format(event_id, event_format)
+        if event.competition_format != event_format.name:
+            event.competition_format = event_format.name
+            await EventsAdapter.update_event(event_id, event)
 
 
 #   Validation:
@@ -118,6 +161,11 @@ async def validate_event(event: Event) -> None:
         if len(competition_formats) == 1:
             pass
         elif len(competition_formats) == 0:
+            # The event's own copy counts, also when the global format is
+            # renamed or deleted:
+            event_format = await EventFormatAdapter.get_event_format(event.id)
+            if event_format and event_format.name == event.competition_format:
+                return
             msg = f'Competition_format "{event.competition_format!r}" for event not found.'
             raise CompetitionFormatNotFoundError(msg) from None
         else:

@@ -250,12 +250,17 @@ async def test_delete_event_by_id(
         "app.adapters.events_adapter.EventsAdapter.delete_event",
         return_value=event.id,
     )
+    delete_event_format = mocker.patch(
+        "app.adapters.event_format_adapter.EventFormatAdapter.delete_event_format",
+    )
     headers = {
         "Authorization": f"Bearer {token}",
     }
 
     resp = client.delete(f"/events/{event.id}", headers=headers)
     assert resp.status_code == 204
+    # The event's own copy of its format is deleted with it:
+    delete_event_format.assert_called_once_with(event.id)
 
 
 # Bad cases
@@ -511,6 +516,10 @@ async def test_create_event_invalid_competition_format(
         "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
         return_value=[],
     )
+    mocker.patch(
+        "app.adapters.event_format_adapter.EventFormatAdapter.get_event_format",
+        return_value=None,
+    )
 
     event_invalid_competition_format = deepcopy(event)
     event_invalid_competition_format.competition_format = "Invalid Competition Format"
@@ -541,6 +550,10 @@ async def test_update_event_invalid_competition_format(
     mocker.patch(
         "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
         return_value=[],
+    )
+    mocker.patch(
+        "app.adapters.event_format_adapter.EventFormatAdapter.get_event_format",
+        return_value=None,
     )
 
     headers = {

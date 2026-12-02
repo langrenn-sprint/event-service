@@ -25,6 +25,7 @@ WRITE_ACCESS: dict[tuple[str, str], set[str]] = {
     ("POST", "/events"): EVENT_SETUP,
     ("PUT", "/events/{event_id}"): EVENT_SETUP,
     ("DELETE", "/events/{event_id}"): EVENT_SETUP,
+    ("PUT", "/events/{event_id}/format"): EVENT_SETUP,
     ("POST", "/events/{event_id}/generate-raceclasses"): EVENT_SETUP,
     ("POST", "/events/{event_id}/raceclasses"): EVENT_SETUP,
     ("DELETE", "/events/{event_id}/raceclasses"): EVENT_SETUP,
