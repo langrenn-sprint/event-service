@@ -53,6 +53,7 @@ def format_body(file: str, name: str) -> dict:
     body = json.loads((FILES / file).read_text())
     body["id"] = str(uuid.uuid4())
     body["name"] = name
+    body["based_on"] = name
     return body
 
 
@@ -106,6 +107,14 @@ async def test_event_format_copy(
         response = await client.get(event_url)
         event = response.json()
         assert event["competition_format"] == "Sprint kompakt"
+
+        # Edit the copy; without based_on, the stored one is kept:
+        edited = {k: v for k, v in sprint.items() if k != "based_on"}
+        edited["time_between_heats"] = "00:03:00"
+        response = await client.put(f"{event_url}/format", headers=headers, json=edited)
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+        response = await client.get(f"{event_url}/format")
+        assert response.json() == {**edited, "based_on": "Sprint kompakt"}
 
         # The name exists only in the event's copy, and the event can still be
         # updated:
