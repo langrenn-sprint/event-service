@@ -50,10 +50,11 @@ def event() -> Event:
 
 
 def format_body(file: str, name: str) -> dict:
-    """A format as the GUI copies it from competition-format-service."""
+    """A format as the GUI copies it from the template with this name."""
     body = json.loads((FILES / file).read_text())
     body["id"] = str(uuid.uuid4())
     body["name"] = name
+    body["based_on"] = name
     return body
 
 
@@ -243,6 +244,71 @@ async def test_set_event_format_invalid(
     )
     assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
     set_format.assert_not_called()
+
+
+# --- based_on ---------------------------------------------------------------------
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("body_based_on", "keep_based_on", "based_on"),
+    [
+        # Editing the copy (no based_on in the body) keeps where it came from,
+        # in the database update itself (see the contract test):
+        ("omitted", True, None),
+        # A copy from another template says so:
+        ("Sprint kompakt", False, "Sprint kompakt"),
+        # It can be cleared on purpose:
+        (None, False, None),
+    ],
+)
+async def test_set_event_format_based_on(
+    client: TestClient,
+    mocker: MockFixture,
+    token: str,
+    event: Event,
+    sprint_format: dict,
+    body_based_on: str | None,
+    keep_based_on: bool,  # noqa: FBT001
+    based_on: str | None,
+) -> None:
+    """Should keep the stored based_on unless the body has one."""
+    body = dict(sprint_format)
+    if body_based_on == "omitted":
+        body.pop("based_on")
+    else:
+        body["based_on"] = body_based_on
+    mocker.patch(
+        f"{ADAPTERS}.events_adapter.EventsAdapter.get_event_by_id", return_value=event
+    )
+    set_format = mocker.patch(
+        f"{ADAPTERS}.event_format_adapter.EventFormatAdapter.set_event_format"
+    )
+    mocker.patch(f"{ADAPTERS}.events_adapter.EventsAdapter.update_event")
+
+    resp = client.put(f"/events/{event.id}/format", headers=auth(token), json=body)
+    assert resp.status_code == HTTPStatus.NO_CONTENT
+    assert set_format.call_args.kwargs == {"keep_based_on": keep_based_on}
+    assert set_format.call_args.args[1].based_on == based_on
+
+
+@pytest.mark.integration
+async def test_get_event_format_without_based_on(
+    client: TestClient, mocker: MockFixture, event: Event, sprint_format: dict
+) -> None:
+    """A copy stored before based_on existed has based_on null."""
+    sprint_format.pop("based_on")
+    mocker.patch(
+        f"{ADAPTERS}.events_adapter.EventsAdapter.get_event_by_id", return_value=event
+    )
+    mocker.patch(
+        f"{ADAPTERS}.event_format_adapter.EventFormatAdapter.get_event_format",
+        return_value=as_model(sprint_format),
+    )
+
+    resp = client.get(f"/events/{event.id}/format")
+    assert resp.status_code == HTTPStatus.OK
+    assert resp.json()["based_on"] is None
 
 
 # --- The event's format name ------------------------------------------------------
