@@ -37,6 +37,9 @@ class CompetitionFormat(BaseModel, ABC):
     max_no_of_contestants_in_raceclass: int
     max_no_of_contestants_in_race: int
     time_between_groups: TimedeltaField
+    # For the event's own copy: the name of the template it was copied from.
+    # Empty for copies made before this was stored:
+    based_on: str | None = None
 
 
 class IntervalStartFormat(CompetitionFormat):

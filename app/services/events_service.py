@@ -127,12 +127,19 @@ class EventsService:
         so the name shown is always the name of the format the event uses.
         Whether the format may be replaced (not once results exist) is
         checked in event-service-gui.
+
+        based_on names the template the copy came from. A request without
+        based_on keeps the one stored, so editing the copy doesn't lose it.
         """
         event = await EventsAdapter.get_event_by_id(event_id)
         if not event:
             msg = f"Event with id {event_id} not found"
             raise EventNotFoundError(msg) from None
-        await EventFormatAdapter.set_event_format(event_id, event_format)
+        await EventFormatAdapter.set_event_format(
+            event_id,
+            event_format,
+            keep_based_on="based_on" not in event_format.model_fields_set,
+        )
         if event.competition_format != event_format.name:
             event.competition_format = event_format.name
             await EventsAdapter.update_event(event_id, event)

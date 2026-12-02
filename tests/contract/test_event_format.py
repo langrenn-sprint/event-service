@@ -53,6 +53,7 @@ def format_body(file: str, name: str) -> dict:
     body = json.loads((FILES / file).read_text())
     body["id"] = str(uuid.uuid4())
     body["name"] = name
+    body["based_on"] = name
     return body
 
 
@@ -107,6 +108,14 @@ async def test_event_format_copy(
         event = response.json()
         assert event["competition_format"] == "Sprint kompakt"
 
+        # Edit the copy; without based_on, the stored one is kept:
+        edited = {k: v for k, v in sprint.items() if k != "based_on"}
+        edited["time_between_heats"] = "00:03:00"
+        response = await client.put(f"{event_url}/format", headers=headers, json=edited)
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+        response = await client.get(f"{event_url}/format")
+        assert response.json() == {**edited, "based_on": "Sprint kompakt"}
+
         # The name exists only in the event's copy, and the event can still be
         # updated:
         event["information"] = "Oppdatert"
@@ -124,8 +133,62 @@ async def test_event_format_copy(
         response = await client.get(f"{event_url}/format")
         assert response.json() == interval
 
+        # Clear based_on on purpose, and edit again without it:
+        response = await client.put(
+            f"{event_url}/format", headers=headers, json={**interval, "based_on": None}
+        )
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+        edited = {k: v for k, v in interval.items() if k != "based_on"}
+        response = await client.put(f"{event_url}/format", headers=headers, json=edited)
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+        response = await client.get(f"{event_url}/format")
+        assert response.json()["based_on"] is None
+
         # Deleting the event deletes its copy:
         response = await client.delete(event_url, headers=headers)
         assert response.status_code == HTTPStatus.NO_CONTENT
         response = await client.get(f"{event_url}/format")
         assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.contract
+async def test_event_format_kept_based_on_is_literal(
+    http_service: str, competition_format_url: str, token: str
+) -> None:
+    """Store a PUT without based_on, and no stored copy, with based_on null.
+
+    Values are stored as they are, also when they look like field paths ("$...").
+    """
+    headers = {"Authorization": f"Bearer {token}"}
+    async with AsyncClient() as client:
+        global_format = json.loads(
+            (FILES / "competition_format_interval_start.json").read_text()
+        )
+        response = await client.post(
+            f"{competition_format_url}/competition-formats",
+            headers=headers,
+            json=global_format,
+        )
+        assert response.status_code in {HTTPStatus.CREATED, HTTPStatus.BAD_REQUEST}
+        event = {
+            "name": "Dollar",
+            "competition_format": global_format["name"],
+            "date_of_event": "2021-08-31",
+        }
+        response = await client.post(
+            f"{http_service}/events", headers=headers, json=event
+        )
+        assert response.status_code == HTTPStatus.CREATED, response.text
+        event_url = (
+            f"{http_service}/events/" + response.headers["Location"].split("/")[-1]
+        )
+
+        body = format_body("competition_format_interval_start.json", "$based_on")
+        body.pop("based_on")
+        response = await client.put(f"{event_url}/format", headers=headers, json=body)
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+        response = await client.get(f"{event_url}/format")
+        assert response.json() == {**body, "based_on": None}
+
+        response = await client.delete(event_url, headers=headers)
+        assert response.status_code == HTTPStatus.NO_CONTENT

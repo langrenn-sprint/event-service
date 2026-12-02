@@ -32,13 +32,41 @@ class EventFormatAdapter:
 
     @classmethod
     async def set_event_format(
-        cls: Any, event_id: UUID, event_format: CompetitionFormatUnion
+        cls: Any,
+        event_id: UUID,
+        event_format: CompetitionFormatUnion,
+        *,
+        keep_based_on: bool = False,
     ) -> str | None:  # pragma: no cover
-        """Set or replace the event's copy of its format."""
+        """Set or replace the event's copy of its format.
+
+        With keep_based_on, the stored based_on is kept, in the same atomic
+        update, so a concurrent change of it is not overwritten.
+        """
         document = event_format.model_dump()
         document["event_id"] = event_id
-        return await cls.database.event_formats_collection.replace_one(
-            {"event_id": event_id}, document, upsert=True
+        if not keep_based_on:
+            return await cls.database.event_formats_collection.replace_one(
+                {"event_id": event_id}, document, upsert=True
+            )
+        document.pop("based_on")
+        # Replace the whole document, taking _id and based_on from the stored
+        # one (left out when there is none). $literal keeps values such as
+        # names starting with "$" from being read as field paths:
+        return await cls.database.event_formats_collection.update_one(
+            {"event_id": event_id},
+            [
+                {
+                    "$replaceWith": {
+                        "$mergeObjects": [
+                            {"_id": "$_id"},
+                            {"$literal": document},
+                            {"based_on": "$based_on"},
+                        ]
+                    }
+                }
+            ],
+            upsert=True,
         )
 
     @classmethod
