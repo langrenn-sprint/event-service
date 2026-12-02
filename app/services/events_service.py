@@ -135,11 +135,11 @@ class EventsService:
         if not event:
             msg = f"Event with id {event_id} not found"
             raise EventNotFoundError(msg) from None
-        if "based_on" not in event_format.model_fields_set:
-            old_event_format = await EventFormatAdapter.get_event_format(event_id)
-            if old_event_format:
-                event_format.based_on = old_event_format.based_on
-        await EventFormatAdapter.set_event_format(event_id, event_format)
+        await EventFormatAdapter.set_event_format(
+            event_id,
+            event_format,
+            keep_based_on="based_on" not in event_format.model_fields_set,
+        )
         if event.competition_format != event_format.name:
             event.competition_format = event_format.name
             await EventsAdapter.update_event(event_id, event)

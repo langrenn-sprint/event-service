@@ -251,18 +251,15 @@ async def test_set_event_format_invalid(
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    ("stored_based_on", "body_based_on", "expected"),
+    ("body_based_on", "keep_based_on", "based_on"),
     [
-        # Editing the copy (no based_on in the body) keeps where it came from:
-        ("Individual Sprint", "omitted", "Individual Sprint"),
+        # Editing the copy (no based_on in the body) keeps where it came from,
+        # in the database update itself (see the contract test):
+        ("omitted", True, None),
         # A copy from another template says so:
-        ("Individual Sprint", "Sprint kompakt", "Sprint kompakt"),
+        ("Sprint kompakt", False, "Sprint kompakt"),
         # It can be cleared on purpose:
-        ("Individual Sprint", None, None),
-        # A copy from before based_on was stored has none:
-        (None, "omitted", None),
-        # No copy yet:
-        ("no copy", "omitted", None),
+        (None, False, None),
     ],
 )
 async def test_set_event_format_based_on(
@@ -271,14 +268,11 @@ async def test_set_event_format_based_on(
     token: str,
     event: Event,
     sprint_format: dict,
-    stored_based_on: str | None,
     body_based_on: str | None,
-    expected: str | None,
+    keep_based_on: bool,  # noqa: FBT001
+    based_on: str | None,
 ) -> None:
     """Should keep the stored based_on unless the body has one."""
-    stored = None
-    if stored_based_on != "no copy":
-        stored = as_model({**sprint_format, "based_on": stored_based_on})
     body = dict(sprint_format)
     if body_based_on == "omitted":
         body.pop("based_on")
@@ -287,10 +281,6 @@ async def test_set_event_format_based_on(
     mocker.patch(
         f"{ADAPTERS}.events_adapter.EventsAdapter.get_event_by_id", return_value=event
     )
-    mocker.patch(
-        f"{ADAPTERS}.event_format_adapter.EventFormatAdapter.get_event_format",
-        return_value=stored,
-    )
     set_format = mocker.patch(
         f"{ADAPTERS}.event_format_adapter.EventFormatAdapter.set_event_format"
     )
@@ -298,7 +288,8 @@ async def test_set_event_format_based_on(
 
     resp = client.put(f"/events/{event.id}/format", headers=auth(token), json=body)
     assert resp.status_code == HTTPStatus.NO_CONTENT
-    assert set_format.call_args.args[1].based_on == expected
+    assert set_format.call_args.kwargs == {"keep_based_on": keep_based_on}
+    assert set_format.call_args.args[1].based_on == based_on
 
 
 @pytest.mark.integration
