@@ -130,9 +130,11 @@ async def get_event_format(event_id: UUID) -> CompetitionFormatUnion:
 async def set_event_format(
     event_id: UUID, event_format: CompetitionFormatUnion
 ) -> Response:
-    """Set or replace the event's own copy of its competition format.
+    """Set, replace or edit the event's own copy of its competition format.
 
     The event's competition_format is set to the name of the copy.
+    based_on is the name of the template the copy came from; without it, the
+    stored based_on is kept, so an edited copy still shows where it came from.
     """
     try:
         await EventsService.set_event_format(event_id, event_format)
