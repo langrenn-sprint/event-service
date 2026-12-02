@@ -28,6 +28,9 @@ async def create_indexes(db: Any) -> None:
     # events_collection:
     await db.events_collection.create_index([("id", 1)], unique=True)
 
+    # event_formats_collection, one copy of its format per event:
+    await db.event_formats_collection.create_index([("event_id", 1)], unique=True)
+
     # raceclasses_collection:
     await db.raceclasses_collection.create_index(
         [("event_id", 1), ("id", 1)], unique=True

@@ -10,9 +10,10 @@ from fastapi.responses import Response
 
 from app.adapters import EventsAdapter
 from app.authorization import Role, require_roles
-from app.models import Event
+from app.models import CompetitionFormatUnion, Event
 from app.services import (
     CompetitionFormatNotFoundError,
+    EventFormatNotFoundError,
     EventNotFoundError,
     EventsService,
     IllegalValueError,
@@ -104,6 +105,37 @@ async def delete_event(event_id: UUID) -> Response:
     """Delete an event."""
     try:
         await EventsService.delete_event(event_id)
+    except EventNotFoundError as e:
+        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=str(e)) from e
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+@router.get("/events/{event_id}/format")
+async def get_event_format(event_id: UUID) -> CompetitionFormatUnion:
+    """Get the event's own copy of its competition format.
+
+    404 if the event has no copy: use the global format with the event's
+    competition_format name instead.
+    """
+    try:
+        return await EventsService.get_event_format(event_id)
+    except (EventNotFoundError, EventFormatNotFoundError) as e:
+        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=str(e)) from e
+
+
+@router.put(
+    "/events/{event_id}/format",
+    dependencies=[require_roles(Role.ADMIN, Role.EVENT_ADMIN)],
+)
+async def set_event_format(
+    event_id: UUID, event_format: CompetitionFormatUnion
+) -> Response:
+    """Set or replace the event's own copy of its competition format.
+
+    The event's competition_format is set to the name of the copy.
+    """
+    try:
+        await EventsService.set_event_format(event_id, event_format)
     except EventNotFoundError as e:
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=str(e)) from e
     return Response(status_code=HTTPStatus.NO_CONTENT)
