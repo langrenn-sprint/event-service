@@ -20,7 +20,6 @@ dependencies = [
     "aiofiles>=25.1.0",
     "certifi>=2024.12.14",
     "fastapi[standard]>=0.128.1",
-    "httpx>=0.28.1",
     "numpy>=2.2.3",
     "pandas>=2.2.3",
     "pydantic>=2.12.5",
@@ -119,8 +118,6 @@ env = [
     "LOGGING_LEVEL=INFO",
     "EVENTS_HOST_SERVER=localhost",
     "EVENTS_HOST_PORT=8081",
-    "COMPETITION_FORMAT_HOST_SERVER=localhost",
-    "COMPETITION_FORMAT_HOST_PORT=8082",
     "USERS_HOST_SERVER=localhost",
     "USERS_HOST_PORT=8081",
 ]

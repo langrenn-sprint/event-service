@@ -1,6 +1,5 @@
 """Contract test cases for ping."""
 
-import json
 import logging
 import os
 from collections.abc import AsyncGenerator
@@ -8,7 +7,6 @@ from copy import deepcopy
 from http import HTTPStatus
 from typing import Any
 
-import aiofiles
 import pytest
 from httpx import AsyncClient
 from pymongo import AsyncMongoClient
@@ -78,24 +76,12 @@ async def event() -> dict:
     }
 
 
-@pytest.fixture(scope="module")
-async def competition_format_interval_start() -> dict:
-    """An competition_format object for testing."""
-    async with aiofiles.open(
-        "tests/files/competition_format_interval_start.json"
-    ) as file:
-        content = await file.read()
-    return json.loads(content)
-
-
 @pytest.mark.contract
 async def test_create_event(
     http_service: Any,
     token: MockFixture,
     clear_db: AsyncGenerator,
     event: dict,
-    competition_format_interval_start: dict,
-    competition_format_url: str,
 ) -> None:
     """Should return Created, location header and no body."""
     async with AsyncClient() as client:
@@ -103,15 +89,7 @@ async def test_create_event(
             "Content-Type": "application/json",
             "Authorization": f"Bearer {token}",
         }
-        # We have to create a competition_format:
-        url = f"{competition_format_url}/competition-formats"
-        request_body = competition_format_interval_start
-        response = await client.post(url, headers=headers, json=request_body)
-        if response.status_code != HTTPStatus.CREATED:
-            body = response.json()
-        assert response.status_code == HTTPStatus.CREATED, f"{body}"
-
-        # Now we can create an event:
+        # The format name is for display; nothing needs to exist elsewhere:
         url = f"{http_service}/events"
         request_body = event
 
