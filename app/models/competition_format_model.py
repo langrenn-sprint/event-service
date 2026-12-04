@@ -32,6 +32,8 @@ class CompetitionFormat(BaseModel, ABC):
 
     id: UUID
     name: str
+    # Free text documenting the format, copied from the template:
+    description: str | None = None
     start_procedure: str
     starting_order: str
     max_no_of_contestants_in_raceclass: int

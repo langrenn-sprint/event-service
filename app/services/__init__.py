@@ -8,7 +8,6 @@ from .contestants_service import (
 from .events_service import EventFormatNotFoundError, EventNotFoundError, EventsService
 from .exceptions import (
     BibAlreadyInUseError,
-    CompetitionFormatNotFoundError,
     IllegalValueError,
     InvalidTimezoneError,
     RaceclassNotFoundError,
@@ -23,7 +22,6 @@ from .results_service import ResultNotFoundError, ResultsService
 
 __all__ = [
     "BibAlreadyInUseError",
-    "CompetitionFormatNotFoundError",
     "ContestantAllreadyExistError",
     "ContestantNotFoundError",
     "ContestantsService",
