@@ -34,11 +34,6 @@ Docs available at http://localhost:8000/docs when running the API locally.
 % curl -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ACCESS" \
   -X POST \
-  --data @tests/files/competition_format_individual_sprint.json \
-  http://localhost:8082/competition-formats
-% curl -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $ACCESS" \
-  -X POST \
   --data @tests/files/event.json \
   http://localhost:8000/events
 % curl -H \

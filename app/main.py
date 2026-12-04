@@ -10,7 +10,6 @@ from fastapi.responses import JSONResponse
 from pymongo import AsyncMongoClient
 
 from app.adapters import (
-    CompetitionFormatsAdapter,
     ContestantsAdapter,
     EventFormatAdapter,
     EventsAdapter,
@@ -125,7 +124,6 @@ async def lifespan(api: FastAPI) -> AsyncGenerator[None]:  # noqa: ARG001  # pra
     )
     db = mongo[f"{DB_NAME}"]
 
-    await CompetitionFormatsAdapter.init()
     await ContestantsAdapter.init(db)
     await EventFormatAdapter.init(db)
     await EventsAdapter.init(db)

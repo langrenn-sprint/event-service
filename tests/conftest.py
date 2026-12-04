@@ -36,15 +36,6 @@ def users_url(docker_ip: Any, docker_services: Any) -> str:
 
 
 @pytest.fixture(scope="session")
-def competition_format_url(docker_ip: Any, docker_services: Any) -> str:
-    """Base URL of competition-format-service, on the free host port Docker picked."""
-    port = docker_services.port_for(
-        "competition-format-service", SERVICE_CONTAINER_PORT
-    )
-    return f"http://{docker_ip}:{port}"
-
-
-@pytest.fixture(scope="session")
 def db_address(docker_ip: Any, docker_services: Any) -> dict[str, Any]:
     """Host and port of MongoDB, for connecting from the tests.
 

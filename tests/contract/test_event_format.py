@@ -54,31 +54,19 @@ def format_body(file: str, name: str) -> dict:
     body["id"] = str(uuid.uuid4())
     body["name"] = name
     body["based_on"] = name
+    body["description"] = f"Kopi av {name}, til testing."
     return body
 
 
 @pytest.mark.contract
-async def test_event_format_copy(
-    http_service: str, competition_format_url: str, token: str
-) -> None:
+async def test_event_format_copy(http_service: str, token: str) -> None:
     """The event keeps its own copy until it is replaced or the event is deleted."""
     headers = {"Authorization": f"Bearer {token}"}
     async with AsyncClient() as client:
-        # A global format, which the new event refers to by name:
-        global_format = json.loads(
-            (FILES / "competition_format_individual_sprint.json").read_text()
-        )
-        response = await client.post(
-            f"{competition_format_url}/competition-formats",
-            headers=headers,
-            json=global_format,
-        )
-        # Another test module may have created it already:
-        assert response.status_code in {HTTPStatus.CREATED, HTTPStatus.BAD_REQUEST}
-
+        # The format name is for display; the copy below is what counts:
         event = {
             "name": "Oslo Skagen sprint",
-            "competition_format": global_format["name"],
+            "competition_format": "Individual Sprint",
             "date_of_event": "2021-08-31",
         }
         response = await client.post(
@@ -89,7 +77,7 @@ async def test_event_format_copy(
             f"{http_service}/events/" + response.headers["Location"].split("/")[-1]
         )
 
-        # No copy yet: the caller falls back to the global format by name.
+        # No copy yet:
         response = await client.get(f"{event_url}/format")
         assert response.status_code == HTTPStatus.NOT_FOUND
 
@@ -153,7 +141,7 @@ async def test_event_format_copy(
 
 @pytest.mark.contract
 async def test_event_format_kept_based_on_is_literal(
-    http_service: str, competition_format_url: str, token: str
+    http_service: str, token: str
 ) -> None:
     """Store a PUT without based_on, and no stored copy, with based_on null.
 
@@ -161,18 +149,9 @@ async def test_event_format_kept_based_on_is_literal(
     """
     headers = {"Authorization": f"Bearer {token}"}
     async with AsyncClient() as client:
-        global_format = json.loads(
-            (FILES / "competition_format_interval_start.json").read_text()
-        )
-        response = await client.post(
-            f"{competition_format_url}/competition-formats",
-            headers=headers,
-            json=global_format,
-        )
-        assert response.status_code in {HTTPStatus.CREATED, HTTPStatus.BAD_REQUEST}
         event = {
             "name": "Dollar",
-            "competition_format": global_format["name"],
+            "competition_format": "Interval Start",
             "date_of_event": "2021-08-31",
         }
         response = await client.post(

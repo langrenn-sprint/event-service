@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from pytest_mock import MockFixture
 
 from app import api
-from app.adapters import CompetitionFormatsAdapterError
 from app.models import Event
 
 
@@ -97,10 +96,6 @@ async def test_create_event(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.create_event", return_value=event.id
     )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
-    )
 
     request_body = event.model_dump(mode="json")
 
@@ -134,11 +129,6 @@ async def test_create_event_with_input_id(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
         return_value={},
-    )
-
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
     )
 
     request_body = event.model_dump(mode="json")
@@ -199,10 +189,6 @@ async def test_update_event_by_id(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.update_event",
         return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
     )
 
     headers = {
@@ -290,40 +276,6 @@ async def test_create_event_missing_mandatory_property(
 
 
 @pytest.mark.integration
-async def test_create_event_competition_formats_adapter_raises_exception(
-    client: TestClient,
-    mocker: MockFixture,
-    token: MockFixture,
-    event: Event,
-) -> None:
-    """Should return Created, location header."""
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.create_event",
-        return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        side_effect=CompetitionFormatsAdapterError(
-            "Got unknown status 500 from competition_formats service."
-        ),
-    )
-
-    request_body = event.model_dump(mode="json")
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
-
-    resp = client.post("/events", headers=headers, json=request_body)
-    assert resp.status_code == 400
-
-
-@pytest.mark.integration
 async def test_create_event_with_input_duplicate_id(
     client: TestClient, mocker: MockFixture, token: MockFixture, event: Event
 ) -> None:
@@ -331,10 +283,6 @@ async def test_create_event_with_input_duplicate_id(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
         return_value=event,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
     )
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.create_event",
@@ -363,10 +311,6 @@ async def test_create_event_adapter_fails(
         "app.adapters.events_adapter.EventsAdapter.create_event",
         return_value=None,
     )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
-    )
 
     request_body = event.model_dump(mode="json")
     headers = {
@@ -394,10 +338,6 @@ async def test_create_event_invalid_timezone(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.create_event",
         return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
     )
 
     event_invalid_timezone = deepcopy(event)
@@ -450,10 +390,6 @@ async def test_update_event_by_id_different_id_in_body(
         "app.adapters.events_adapter.EventsAdapter.update_event",
         return_value=event.id,
     )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
-    )
 
     headers = {
         "Content-Type": "application/json",
@@ -465,109 +401,6 @@ async def test_update_event_by_id_different_id_in_body(
 
     resp = client.put(f"/events/{event.id}", headers=headers, json=request_body)
     assert resp.status_code == 422
-
-
-@pytest.mark.integration
-async def test_create_event_multiple_competition_formats(
-    client: TestClient,
-    mocker: MockFixture,
-    token: MockFixture,
-    event: Event,
-    competition_format: dict,
-) -> None:
-    """Should return 400 Bad request."""
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.create_event",
-        return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format, competition_format],
-    )
-
-    request_body = event.model_dump(mode="json")
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
-
-    resp = client.post("/events", headers=headers, json=request_body)
-    assert resp.status_code == 400
-
-
-@pytest.mark.integration
-async def test_create_event_invalid_competition_format(
-    client: TestClient, mocker: MockFixture, token: MockFixture, event: Event
-) -> None:
-    """Should return 400 Bad request."""
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.create_event", return_value=event.id
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[],
-    )
-    mocker.patch(
-        "app.adapters.event_format_adapter.EventFormatAdapter.get_event_format",
-        return_value=None,
-    )
-
-    event_invalid_competition_format = deepcopy(event)
-    event_invalid_competition_format.competition_format = "Invalid Competition Format"
-    request_body = event_invalid_competition_format.model_dump(mode="json")
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
-
-    resp = client.post("/events", headers=headers, json=request_body)
-    assert resp.status_code == 400
-
-
-@pytest.mark.integration
-async def test_update_event_invalid_competition_format(
-    client: TestClient, mocker: MockFixture, token: MockFixture, event: Event
-) -> None:
-    """Should return 400 Bad request."""
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
-        return_value=event,
-    )
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.update_event",
-        return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[],
-    )
-    mocker.patch(
-        "app.adapters.event_format_adapter.EventFormatAdapter.get_event_format",
-        return_value=None,
-    )
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
-    event_with_invalid_competition_format = deepcopy(event)
-    event_with_invalid_competition_format.competition_format = (
-        "Invalid Competition Format"
-    )
-    request_body = event_with_invalid_competition_format.model_dump(mode="json")
-
-    resp = client.put(f"/events/{event.id}", headers=headers, json=request_body)
-    assert resp.status_code == 400
 
 
 # Unauthorized cases:
@@ -606,10 +439,6 @@ async def test_update_event_by_id_no_authorization(
     mocker.patch(
         "app.adapters.events_adapter.EventsAdapter.update_event",
         return_value=event.id,
-    )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
     )
 
     headers = {
@@ -690,10 +519,6 @@ async def test_update_event_not_found(
         "app.adapters.events_adapter.EventsAdapter.update_event",
         return_value=None,
     )
-    mocker.patch(
-        "app.adapters.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[competition_format],
-    )
 
     headers = {
         "Content-Type": "application/json",
@@ -734,3 +559,37 @@ async def test_delete_event_not_found(
     }
     resp = client.delete(f"/events/{uuid.uuid4()}", headers=headers)
     assert resp.status_code == 404
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("method", ["post", "put"])
+async def test_event_format_name_is_not_checked(
+    client: TestClient,
+    mocker: MockFixture,
+    token: MockFixture,
+    event: Event,
+    method: str,
+) -> None:
+    """The format name is for display; the event's own copy is what it uses.
+
+    Creating or updating an event doesn't ask competition-format-service.
+    """
+    mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
+        return_value=None if method == "post" else event,
+    )
+    mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.create_event", return_value=event.id
+    )
+    mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.update_event", return_value=event.id
+    )
+    request_body = event.model_dump(mode="json") | {"competition_format": "Finnes ikke"}
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
+
+    if method == "post":
+        resp = client.post("/events", headers=headers, json=request_body)
+        assert resp.status_code == HTTPStatus.CREATED
+    else:
+        resp = client.put(f"/events/{event.id}", headers=headers, json=request_body)
+        assert resp.status_code == HTTPStatus.NO_CONTENT
