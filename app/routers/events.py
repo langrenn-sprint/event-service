@@ -12,7 +12,6 @@ from app.adapters import EventsAdapter
 from app.authorization import Role, require_roles
 from app.models import CompetitionFormatUnion, Event
 from app.services import (
-    CompetitionFormatNotFoundError,
     EventFormatNotFoundError,
     EventNotFoundError,
     EventsService,
@@ -58,8 +57,6 @@ async def create_event(event: Event) -> Response:
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_ENTITY, detail=str(e)
         ) from e
-    except CompetitionFormatNotFoundError as e:
-        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e)) from e
     if event_id:
         logger.debug(f"inserted document with event_id {event_id}")
         headers = {"Location": f"{BASE_URL}/events/{event_id}"}
@@ -92,8 +89,6 @@ async def update_event(event_id: UUID, event: Event) -> Response:
         ) from e
     except EventNotFoundError as e:
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=str(e)) from e
-    except CompetitionFormatNotFoundError as e:
-        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e)) from e
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 

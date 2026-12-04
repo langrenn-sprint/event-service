@@ -55,6 +55,7 @@ def format_body(file: str, name: str) -> dict:
     body["id"] = str(uuid.uuid4())
     body["name"] = name
     body["based_on"] = name
+    body["description"] = f"Kopi av {name}, til testing."
     return body
 
 
@@ -309,47 +310,3 @@ async def test_get_event_format_without_based_on(
     resp = client.get(f"/events/{event.id}/format")
     assert resp.status_code == HTTPStatus.OK
     assert resp.json()["based_on"] is None
-
-
-# --- The event's format name ------------------------------------------------------
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize(
-    ("copy_name", "expected"),
-    [
-        ("Sprint kompakt", HTTPStatus.NO_CONTENT),
-        ("Annet format", HTTPStatus.BAD_REQUEST),
-    ],
-)
-async def test_update_event_with_name_of_own_copy(
-    client: TestClient,
-    mocker: MockFixture,
-    token: str,
-    event: Event,
-    sprint_format: dict,
-    copy_name: str,
-    expected: HTTPStatus,
-) -> None:
-    """The event's own copy counts when its format is not (or no longer) global."""
-    event.competition_format = "Sprint kompakt"
-    sprint_format["name"] = copy_name
-    mocker.patch(
-        f"{ADAPTERS}.events_adapter.EventsAdapter.get_event_by_id", return_value=event
-    )
-    mocker.patch(f"{ADAPTERS}.events_adapter.EventsAdapter.update_event")
-    mocker.patch(
-        f"{ADAPTERS}.competition_formats_adapter.CompetitionFormatsAdapter.get_competition_formats_by_name",
-        return_value=[],
-    )
-    mocker.patch(
-        f"{ADAPTERS}.event_format_adapter.EventFormatAdapter.get_event_format",
-        return_value=as_model(sprint_format),
-    )
-
-    resp = client.put(
-        f"/events/{event.id}",
-        headers=auth(token),
-        json=event.model_dump(mode="json"),
-    )
-    assert resp.status_code == expected
