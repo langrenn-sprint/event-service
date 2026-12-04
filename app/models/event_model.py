@@ -30,6 +30,8 @@ class Event(BaseModel):
         return dt.isoformat() if dt else None
 
     timezone: str | None = Field(default="Europe/Oslo")
+    # The name of the event's format, for display. Set from the event's own
+    # copy (PUT /events/{id}/format); the copy is what the event uses:
     competition_format: str | None = Field(default=None)
     organiser: str | None = Field(default=None)
     webpage: HttpUrl | None = Field(default=None)

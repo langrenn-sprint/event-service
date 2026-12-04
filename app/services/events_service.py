@@ -7,15 +7,12 @@ from typing import Any
 from uuid import UUID
 
 from app.adapters import (
-    CompetitionFormatsAdapter,
-    CompetitionFormatsAdapterError,
     EventFormatAdapter,
     EventsAdapter,
 )
 from app.models import CompetitionFormatUnion, Event
 
 from .exceptions import (
-    CompetitionFormatNotFoundError,
     IllegalValueError,
     InvalidTimezoneError,
 )
@@ -152,29 +149,3 @@ async def validate_event(event: Event) -> None:
     if event.timezone and event.timezone not in zoneinfo.available_timezones():
         msg = f"Invalid timezone: {event.timezone}."
         raise InvalidTimezoneError(msg) from None
-
-    # Validate competition_format:get_competition_formats_by_name
-    if event.competition_format:
-        try:
-            competition_formats = (
-                await CompetitionFormatsAdapter.get_competition_formats_by_name(
-                    event.competition_format
-                )
-            )
-        except CompetitionFormatsAdapterError as e:
-            msg = f'Competition format "{event.competition_format!r}" not found.'
-            raise CompetitionFormatNotFoundError(msg) from e
-
-        if len(competition_formats) == 1:
-            pass
-        elif len(competition_formats) == 0:
-            # The event's own copy counts, also when the global format is
-            # renamed or deleted:
-            event_format = await EventFormatAdapter.get_event_format(event.id)
-            if event_format and event_format.name == event.competition_format:
-                return
-            msg = f'Competition_format "{event.competition_format!r}" for event not found.'
-            raise CompetitionFormatNotFoundError(msg) from None
-        else:
-            msg = f'Competition_format "{event.competition_format!r}" for event is ambigous.'
-            raise CompetitionFormatNotFoundError(msg) from None

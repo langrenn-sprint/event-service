@@ -54,6 +54,7 @@ def format_body(file: str, name: str) -> dict:
     body["id"] = str(uuid.uuid4())
     body["name"] = name
     body["based_on"] = name
+    body["description"] = f"Kopi av {name}, til testing."
     return body
 
 
