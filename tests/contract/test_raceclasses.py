@@ -271,13 +271,27 @@ async def test_delete_raceclass(
         "Authorization": f"Bearer {token}",
     }
 
+    results_url = f"{http_service}/events/{event_id}/results"
+
     async with AsyncClient() as client:
         response = await client.get(url)
         raceclasses = response.json()
         raceclass_id = raceclasses[0]["id"]
+        raceclass_name = raceclasses[0]["name"]
+        # Give the raceclass a result, which should be deleted with it:
+        response = await client.post(
+            results_url,
+            headers=headers,
+            json=_result(event_id, raceclass_name),
+        )
+        assert response.status_code == HTTPStatus.CREATED, response.json()
+
         url = f"{url}/{raceclass_id}"
         response = await client.delete(url, headers=headers)
         assert response.status_code == HTTPStatus.NO_CONTENT
+
+        response = await client.get(f"{results_url}/{raceclass_name}")
+        assert response.status_code == HTTPStatus.NOT_FOUND
 
 
 @pytest.mark.contract
@@ -290,7 +304,18 @@ async def test_delete_all_raceclasses(
         "Authorization": f"Bearer {token}",
     }
 
+    results_url = f"{http_service}/events/{event_id}/results"
+
     async with AsyncClient() as client:
+        response = await client.get(url)
+        raceclass_name = response.json()[0]["name"]
+        response = await client.post(
+            results_url,
+            headers=headers,
+            json=_result(event_id, raceclass_name),
+        )
+        assert response.status_code == HTTPStatus.CREATED, response.json()
+
         response = await client.delete(url, headers=headers)
         assert response.status_code == HTTPStatus.NO_CONTENT
 
@@ -298,6 +323,10 @@ async def test_delete_all_raceclasses(
         assert response.status_code == HTTPStatus.OK
         raceclasses = response.json()
         assert len(raceclasses) == 0
+
+        response = await client.get(results_url)
+        assert response.status_code == HTTPStatus.OK
+        assert response.json() == []
 
 
 @pytest.mark.contract
@@ -523,3 +552,15 @@ async def test_change_contestants_ageclass(
         assert len(raceclasses) == 1
         assert raceclasses[0]["ageclasses"] == [ageclass_name]
         assert raceclasses[0]["no_of_contestants"] == 1
+
+
+def _result(event_id: str, raceclass_name: str) -> dict:
+    """Create a raceclass result for the given raceclass."""
+    return {
+        "event_id": event_id,
+        "raceclass_name": raceclass_name,
+        "timing_point": "Finish",
+        "no_of_contestants": 1,
+        "ranking_sequence": [{"rank": 1, "bib": 1}],
+        "status": 1,
+    }

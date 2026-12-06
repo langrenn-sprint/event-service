@@ -313,6 +313,10 @@ async def test_delete_raceclass_by_id(
         "app.adapters.contestants_adapter.ContestantsAdapter.get_all_contestants",
         return_value=[],
     )
+    delete_result = mocker.patch(
+        "app.adapters.results_adapter.ResultsAdapter.delete_result_by_raceclass_name",
+        return_value=1,
+    )
 
     headers = {
         "Authorization": f"Bearer {token}",
@@ -322,6 +326,7 @@ async def test_delete_raceclass_by_id(
         f"/events/{event.id}/raceclasses/{raceclass.id}", headers=headers
     )
     assert resp.status_code == 204
+    delete_result.assert_awaited_once_with(event.id, raceclass.name)
 
 
 @pytest.mark.integration
@@ -340,6 +345,10 @@ async def test_delete_all_raceclasses_in_event(
         "app.adapters.raceclasses_adapter.RaceclassesAdapter.get_all_raceclasses",
         return_value=[],
     )
+    delete_results = mocker.patch(
+        "app.adapters.results_adapter.ResultsAdapter.delete_all_results",
+        return_value=1,
+    )
     mocker.patch(
         "app.adapters.contestants_adapter.ContestantsAdapter.get_all_contestants",
         return_value=[],
@@ -355,6 +364,7 @@ async def test_delete_all_raceclasses_in_event(
     assert resp.status_code == 200
     raceclasses = resp.json()
     assert len(raceclasses) == 0
+    delete_results.assert_awaited_once_with(event.id)
 
 
 # Bad cases

@@ -65,3 +65,21 @@ class ResultsAdapter:
         return await cls.database.raceclass_results_collection.delete_one(
             {"id": result_id}
         )
+
+    @classmethod
+    async def delete_result_by_raceclass_name(
+        cls: Any, event_id: UUID, raceclass_name: str
+    ) -> int:  # pragma: no cover
+        """Delete the result of one raceclass in an event."""
+        result = await cls.database.raceclass_results_collection.delete_many(
+            {"$and": [{"event_id": event_id}, {"raceclass_name": raceclass_name}]}
+        )
+        return result.deleted_count
+
+    @classmethod
+    async def delete_all_results(cls: Any, event_id: UUID) -> int:  # pragma: no cover
+        """Delete all results in an event."""
+        result = await cls.database.raceclass_results_collection.delete_many(
+            {"event_id": event_id}
+        )
+        return result.deleted_count
