@@ -4,7 +4,12 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from app.adapters import ContestantsAdapter, EventsAdapter, RaceclassesAdapter
+from app.adapters import (
+    ContestantsAdapter,
+    EventsAdapter,
+    RaceclassesAdapter,
+    ResultsAdapter,
+)
 from app.models import Raceclass
 from app.services import (
     EventNotFoundError,
@@ -86,7 +91,8 @@ class RaceclassesService:
 
     @classmethod
     async def delete_all_raceclasses(cls: Any, event_id: UUID) -> None:
-        """Get all raceclasses function."""
+        """Delete all raceclasses in the event, and their results."""
+        await ResultsAdapter.delete_all_results(event_id)
         await RaceclassesAdapter.delete_all_raceclasses(event_id)
 
     @classmethod
@@ -170,6 +176,8 @@ class RaceclassesService:
             msg = f"Raceclass with id {raceclass_id} not found"
             raise RaceclassNotFoundError(msg) from None
 
+        # delete the raceclass's result, then the raceclass itself:
+        await ResultsAdapter.delete_result_by_raceclass_name(event_id, raceclass.name)
         return await RaceclassesAdapter.delete_raceclass(event_id, raceclass_id)
 
     # -- helper methods
