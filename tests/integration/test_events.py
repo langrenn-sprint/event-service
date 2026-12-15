@@ -171,6 +171,45 @@ async def test_get_event_by_id(
     assert body["organiser"] == event.organiser
     assert body["webpage"] == str(event.webpage)
     assert body["information"] == event.information
+    assert body["published"] is False
+
+
+@pytest.mark.integration
+async def test_event_is_not_published_by_default() -> None:
+    """A new event is hidden from the public until it is published (#197)."""
+    event = Event.model_validate({"name": "Sprint", "date_of_event": "2021-08-31"})
+    assert event.published is False
+    assert event.model_dump(mode="json")["published"] is False
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("published", [True, False])
+async def test_update_event_sets_published(
+    client: TestClient,
+    mocker: MockFixture,
+    token: MockFixture,
+    event: Event,
+    published: bool,  # noqa: FBT001
+) -> None:
+    """PUT stores the published flag as given."""
+    mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
+        return_value=event,
+    )
+    update = mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.update_event",
+        return_value=event.id,
+    )
+    request_body = event.model_dump(mode="json") | {"published": published}
+
+    resp = client.put(
+        f"/events/{event.id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json=request_body,
+    )
+    assert resp.status_code == HTTPStatus.NO_CONTENT
+    stored = update.call_args.args[1]
+    assert stored.published is published
 
 
 @pytest.mark.integration

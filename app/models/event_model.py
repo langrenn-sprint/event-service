@@ -42,3 +42,11 @@ class Event(BaseModel):
         return str(webpage) if webpage else None
 
     information: str | None = Field(default=None)
+    published: bool = Field(
+        default=False,
+        description=(
+            "True when the event is open to the public. The GUI hides an "
+            "unpublished event from users who are not logged in. PUT replaces "
+            "the event, so a PUT without published unpublishes it."
+        ),
+    )

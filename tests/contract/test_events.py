@@ -141,6 +141,8 @@ async def test_get_event_by_id(
         assert body["organiser"] == event["organiser"]
         assert body["webpage"] == event["webpage"]
         assert body["information"] == event["information"]
+        # A new event is hidden from the public until it is published:
+        assert body["published"] is False
 
 
 @pytest.mark.contract
@@ -176,6 +178,35 @@ async def test_update_event(http_service: Any, token: MockFixture, event: dict) 
         assert updated_event["organiser"] == event["organiser"]
         assert updated_event["webpage"] == event["webpage"]
         assert updated_event["information"] == event["information"]
+
+
+@pytest.mark.contract
+async def test_publish_and_unpublish_event(
+    http_service: Any, token: MockFixture, event: dict
+) -> None:
+    """PUT sets and clears published; PUT replaces, so leaving it out clears it."""
+    url = f"{http_service}/events"
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}",
+    }
+
+    async with AsyncClient() as client:
+        response = await client.get(url)
+        event_id = response.json()[0]["id"]
+        url = f"{url}/{event_id}"
+        request_body = deepcopy(event) | {"id": event_id}
+
+        for body, expected in (
+            (request_body | {"published": True}, True),
+            (request_body | {"published": False}, False),
+            (request_body | {"published": True}, True),
+            (request_body, False),
+        ):
+            response = await client.put(url, headers=headers, json=body)
+            assert response.status_code == HTTPStatus.NO_CONTENT
+            response = await client.get(url)
+            assert response.json()["published"] is expected
 
 
 @pytest.mark.contract
