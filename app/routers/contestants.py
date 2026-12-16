@@ -145,7 +145,10 @@ async def create_many_contestants(
     except IllegalValueError as e:
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e)) from e
 
-    logger.debug(f"result:\n {result}")
+    logger.debug(
+        f"Imported contestants to event {event_id}: {result['created']} created, "
+        f"{len(result['updated'])} updated, {len(result['failures'])} failed."
+    )
     body = json.dumps(result)
 
     return Response(status_code=200, content=body, media_type="application/json")
@@ -180,9 +183,7 @@ async def update_contestant(
     event_id: UUID, contestant_id: UUID, contestant: Contestant
 ) -> Response:
     """Update contestant by id."""
-    logger.debug(
-        f"Got request-body {contestant} for {contestant_id} of type {type(contestant)}."
-    )
+    logger.debug(f"Got update request for contestant {contestant_id}")
 
     try:
         await ContestantsService.update_contestant(event_id, contestant_id, contestant)

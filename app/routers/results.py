@@ -45,7 +45,7 @@ async def get_all_results(
 )
 async def create_race_result(event_id: UUID, result: Result) -> Response:
     """Create race result function."""
-    logger.debug(f"Got create request for result {result}.")
+    logger.debug(f"Got create request for result {result.raceclass_name}.")
 
     try:
         result_id = await ResultsService.create_result(event_id, result)

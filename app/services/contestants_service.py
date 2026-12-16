@@ -195,7 +195,7 @@ class ContestantsService:
             "updated": [],
             "failures": [],
         }
-        for _c in contestants_dict:
+        for row, _c in enumerate(contestants_dict, start=1):
             result["total"] += 1
             _c["event_id"] = event_id
             # Validate contestant:
@@ -222,7 +222,10 @@ class ContestantsService:
                                 .isoformat()
                             )
                         except ValueError as e:
-                            msg = f"Failed to parse birth_date. Please check format. Reason: {e}"
+                            msg = (
+                                "Failed to parse birth_date. "
+                                "Expected format: DD.MM.YYYY."
+                            )
                             raise IllegalValueError(msg) from e
                 if _c["registration_date_time"]:
                     try:
@@ -231,7 +234,10 @@ class ContestantsService:
                             "%d.%m.%Y %H:%M:%S",
                         ).isoformat()
                     except ValueError as e:
-                        msg = f"Failed to parse registration_date_time. Please check format. Reason: {e}"
+                        msg = (
+                            "Failed to parse registration_date_time. "
+                            "Expected format: DD.MM.YYYY HH:MM:SS."
+                        )
                         raise IllegalValueError(msg) from e
                 contestant = Contestant.model_validate(_c)
                 # Strip ageclass for whitespace:
@@ -251,12 +257,10 @@ class ContestantsService:
                         f"updated event_id/contestant_id: {event_id}/{contestant.id}"
                     )
                     if _result:
-                        result["updated"].append(
-                            f"contestant: {contestant.model_dump()}"
-                        )
+                        result["updated"].append(_row_text(row, _c))
                     else:
                         result["failures"].append(
-                            f"reason: {_result}: {contestant.model_dump()}"
+                            _row_text(row, _c, "could not update contestant")
                         )
                 else:
                     new_contestant = contestant
@@ -270,11 +274,13 @@ class ContestantsService:
                         result["created"] += 1
                     else:
                         result["failures"].append(
-                            f"reason: {_result}: {contestant.model_dump()}"
+                            _row_text(row, _c, "could not create contestant")
                         )
             except (IllegalValueError, ValidationError) as e:
-                logger.exception(f"Failed to create contestant with {_c}.")
-                result["failures"].append(f"reason: {e}: {_c}")
+                reason = _reason(e)
+                # Row number and reason only: no personal data in the log.
+                logger.warning(f"Import to event {event_id}: row {row}: {reason}")
+                result["failures"].append(_row_text(row, _c, reason))
                 continue
 
         return result
@@ -325,6 +331,33 @@ class ContestantsService:
 
 
 # -- helper methods
+
+
+def _row_text(row: int, record: dict, reason: str | None = None) -> str:
+    """Describe an imported row for the user: row number, name and reason.
+
+    Nothing else from the row. This is for the user who imported the file;
+    don't log it, as it has the name.
+    """
+    name = " ".join(
+        str(record[key]) for key in ("first_name", "last_name") if record.get(key)
+    )
+    text = f"row {row}, {name}" if name else f"row {row}"
+    return f"{text}: {reason}" if reason else text
+
+
+def _reason(e: Exception) -> str:
+    """Why a row failed, without the values in the row.
+
+    A ValidationError's text includes the invalid input, so only the field and
+    the message are used.
+    """
+    if isinstance(e, ValidationError):
+        return "; ".join(
+            f"{'.'.join(str(loc) for loc in error['loc'])}: {error['msg']}"
+            for error in e.errors(include_url=False, include_input=False)
+        )
+    return str(e)
 
 
 async def parse_contestants(contestants: str) -> pd.DataFrame:
