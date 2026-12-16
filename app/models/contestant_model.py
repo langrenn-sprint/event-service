@@ -47,3 +47,11 @@ class Contestant(BaseModel):
     bib: int | None = Field(default=None)
     distance: str | None = Field(default=None)
     seeding_points: int | None = Field(default=None)
+
+    def without_personal_data(self) -> "Contestant":
+        """Return a copy without the fields only logged-in users may see."""
+        return self.model_copy(update=dict.fromkeys(PRIVATE_CONTESTANT_FIELDS))
+
+
+# Personal data not shown to users who are not logged in (GDPR):
+PRIVATE_CONTESTANT_FIELDS = ("birth_date", "email", "minidrett_id")

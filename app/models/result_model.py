@@ -19,3 +19,14 @@ class Result(BaseModel):
     no_of_contestants: int
     ranking_sequence: list[dict]  # list of references to bib
     status: int  # int with reference to RaceResultStatus
+
+    def without_personal_data(self) -> "Result":
+        """Return a copy without the contestants' Minidrett-ID.
+
+        Only logged-in users may see it (GDPR).
+        """
+        ranking = [
+            {key: value for key, value in racer.items() if key != "minidrett_id"}
+            for racer in self.ranking_sequence
+        ]
+        return self.model_copy(update={"ranking_sequence": ranking})

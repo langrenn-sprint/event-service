@@ -3,13 +3,14 @@
 import logging
 import os
 from http import HTTPStatus
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
 from app.adapters import ResultsAdapter
-from app.authorization import Role, require_roles
+from app.authorization import Role, is_logged_in, require_roles
 from app.models import Result
 from app.services import EventNotFoundError, ResultNotFoundError, ResultsService
 
@@ -23,11 +24,19 @@ router = APIRouter(tags=["results"])
 
 
 @router.get("/events/{event_id}/results")
-async def get_all_results(event_id: UUID) -> list[Result]:
-    """Get route function."""
+async def get_all_results(
+    event_id: UUID, logged_in: Annotated[bool, Depends(is_logged_in)]
+) -> list[Result]:
+    """Get all results in event.
+
+    Without a valid token, the contestants' Minidrett-ID is left out.
+    """
     logger.debug(f"Got get request for event results {event_id}")
 
-    return await ResultsAdapter.get_all_results(event_id)
+    results = await ResultsAdapter.get_all_results(event_id)
+    if logged_in:
+        return results
+    return [result.without_personal_data() for result in results]
 
 
 @router.post(
@@ -51,13 +60,20 @@ async def create_race_result(event_id: UUID, result: Result) -> Response:
 
 
 @router.get("/events/{event_id}/results/{raceclass_name}")
-async def get_result_by_raceclass_name(event_id: UUID, raceclass_name: str) -> Result:
-    """Get result by raceclass name function."""
+async def get_result_by_raceclass_name(
+    event_id: UUID,
+    raceclass_name: str,
+    logged_in: Annotated[bool, Depends(is_logged_in)],
+) -> Result:
+    """Get result by raceclass name.
+
+    Without a valid token, the contestants' Minidrett-ID is left out.
+    """
     logger.debug(f"Got get request for event/raceclass {event_id}/{raceclass_name}")
 
     result = await ResultsAdapter.get_result_by_raceclass_name(event_id, raceclass_name)
     if result:
-        return result
+        return result if logged_in else result.without_personal_data()
     raise HTTPException(status_code=HTTPStatus.NOT_FOUND) from None
 
 

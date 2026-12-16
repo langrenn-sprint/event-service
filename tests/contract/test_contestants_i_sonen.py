@@ -136,17 +136,19 @@ async def test_get_contestant_by_id(
     http_service: Any, admin_token: MockFixture, event_id: str, contestant: dict
 ) -> None:
     """Should return OK and an contestant as json."""
+    # Logged in, so the personal data is included:
+    headers = {"Authorization": f"Bearer {admin_token}"}
     url = f"{http_service}/events/{event_id}/contestants"
 
     async with AsyncClient() as client:
-        response = await client.get(url)
+        response = await client.get(url, headers=headers)
         assert response.status_code == HTTPStatus.OK
         contestants = response.json()
         assert len(contestants) > 0
         assert type(contestants) is list
         contestant_id = contestants[0]["id"]
         url = f"{url}/{contestant_id}"
-        response = await client.get(url)
+        response = await client.get(url, headers=headers)
         assert response.status_code == HTTPStatus.OK
         body = response.json()
 

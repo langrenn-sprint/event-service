@@ -788,6 +788,7 @@ async def test_create_contestants_csv_not_supported_content_type(
 async def test_get_contestant_by_id(
     client: TestClient,
     mocker: MockFixture,
+    token: MockFixture,
     event: Event,
     contestant: Contestant,
 ) -> None:
@@ -797,7 +798,11 @@ async def test_get_contestant_by_id(
         return_value=contestant,
     )
 
-    resp = client.get(f"/events/{event.id}/contestants/{contestant.id}")
+    # Logged in, so the personal data is included (see test_personal_data.py):
+    headers = {"Authorization": f"Bearer {token}"}
+    resp = client.get(
+        f"/events/{event.id}/contestants/{contestant.id}", headers=headers
+    )
     assert resp.status_code == 200
     assert "application/json" in resp.headers["Content-Type"]
     body = resp.json()

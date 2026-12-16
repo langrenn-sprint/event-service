@@ -7,6 +7,7 @@ from .authorization import (
     TokenMissingError,
     TokenValidationError,
     document_roles,
+    is_logged_in,
     require_roles,
 )
 
@@ -18,5 +19,6 @@ __all__ = [
     "TokenValidationError",
     "document_roles",
     "get_current_token",
+    "is_logged_in",
     "require_roles",
 ]

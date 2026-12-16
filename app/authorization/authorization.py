@@ -8,7 +8,7 @@ from http import HTTPStatus
 from typing import Annotated, Any
 
 import jwt
-from fastapi import Depends, FastAPI, HTTPException, Security
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
@@ -147,6 +147,23 @@ class Role(StrEnum):
     EVENT_ADMIN = "event-admin"
     RESULT_ADMIN = "result-admin"
     CONTESTANT_ADMIN = "contestant-admin"
+
+
+async def is_logged_in(request: Request) -> bool:
+    """Return true if the request has a valid token with one of the roles.
+
+    For open endpoints that give more data to logged-in users: a missing or
+    invalid token gives False instead of 401, so the endpoint stays open.
+    """
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
+        return False
+    try:
+        payload = TokenValidator().validate_token(token)
+    except TokenError:
+        return False
+    return payload.get("role") in {role.value for role in Role}
 
 
 class RoleChecker:

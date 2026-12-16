@@ -2,12 +2,14 @@
 
 import logging
 import os
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.adapters import ContestantsAdapter
+from app.authorization import is_logged_in
 from app.models import Contestant
 
 HOST_SERVER = os.getenv("HOST_SERVER", "localhost")
@@ -27,8 +29,18 @@ class ContestantSearchQuery(BaseModel):
 
 @router.post("/events/{event_id}/contestants/search")
 async def search_for_contestant(
-    event_id: UUID, query: ContestantSearchQuery
+    event_id: UUID,
+    query: ContestantSearchQuery,
+    logged_in: Annotated[bool, Depends(is_logged_in)],
 ) -> list[Contestant]:
-    """Search for contestant by first name or last name."""
+    """Search for contestant by first name or last name.
+
+    Without a valid token, birth date, email and Minidrett-ID are left out.
+    """
     name = query.name.strip()
-    return await ContestantsAdapter.search_contestants_in_event_by_name(event_id, name)
+    contestants = await ContestantsAdapter.search_contestants_in_event_by_name(
+        event_id, name
+    )
+    if logged_in:
+        return contestants
+    return [c.without_personal_data() for c in contestants]

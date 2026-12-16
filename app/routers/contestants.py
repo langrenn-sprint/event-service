@@ -7,11 +7,11 @@ from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 
 from app.adapters import ContestantsAdapter
-from app.authorization import Role, require_roles
+from app.authorization import Role, is_logged_in, require_roles
 from app.models import Contestant
 from app.services import (
     BibAlreadyInUseError,
@@ -53,8 +53,13 @@ async def get_all_contestants(
         int | None,
         Query(description="The bib to filter contestants by."),
     ] = None,
+    *,
+    logged_in: Annotated[bool, Depends(is_logged_in)],
 ) -> list[Contestant]:
-    """Get all contestants in event."""
+    """Get all contestants in event.
+
+    Without a valid token, birth date, email and Minidrett-ID are left out.
+    """
     if raceclass_name:
         try:
             contestants = await ContestantsService.get_contestants_by_raceclass(
@@ -74,6 +79,8 @@ async def get_all_contestants(
     else:
         contestants = await ContestantsAdapter.get_all_contestants(event_id)
 
+    if not logged_in:
+        contestants = [c.without_personal_data() for c in contestants]
     return sorted(
         contestants,
         key=lambda k: (
@@ -145,8 +152,15 @@ async def create_many_contestants(
 
 
 @router.get("/events/{event_id}/contestants/{contestant_id}")
-async def get_contestant_by_id(event_id: UUID, contestant_id: UUID) -> Contestant:
-    """Get a contestant by id."""
+async def get_contestant_by_id(
+    event_id: UUID,
+    contestant_id: UUID,
+    logged_in: Annotated[bool, Depends(is_logged_in)],
+) -> Contestant:
+    """Get a contestant by id.
+
+    Without a valid token, birth date, email and Minidrett-ID are left out.
+    """
     logger.debug(f"Got get request for contestant {contestant_id}")
 
     contestant = await ContestantsAdapter.get_contestant_by_id(event_id, contestant_id)
@@ -155,7 +169,7 @@ async def get_contestant_by_id(event_id: UUID, contestant_id: UUID) -> Contestan
             status_code=HTTPStatus.NOT_FOUND,
             detail=f"Contestant with id {contestant_id} not found.",
         )
-    return contestant
+    return contestant if logged_in else contestant.without_personal_data()
 
 
 @router.put(

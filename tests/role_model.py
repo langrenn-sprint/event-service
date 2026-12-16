@@ -1,8 +1,9 @@
 """The role model for event-service, shared by the integration and contract tests.
 
 See langrenn-sprint/event-service-gui#215. All GET operations are open, and so
-is the contestant search. Every write operation is listed here with the roles
-that may call it.
+is the contestant search, but without a valid token they leave out personal
+data (see test_personal_data.py). Every write operation is listed here with the
+roles that may call it.
 """
 
 ADMIN = "admin"
