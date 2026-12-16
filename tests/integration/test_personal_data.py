@@ -1,24 +1,27 @@
 """Integration tests: personal data is only given to logged-in users (GDPR).
 
 The contestant and result GET operations, and the contestant search, are open.
-Without a valid token, birth date, email and Minidrett-ID are left out.
+Without a valid token, Minidrett-ID is left out. Birth date and email are
+not stored at all (data minimisation).
 """
 
 import os
 import uuid
 from typing import Any
 
+import aiofiles
 import jwt
 import pytest
 from fastapi.testclient import TestClient
 from pytest_mock import MockFixture
 
 from app import api
-from app.models import Contestant, Result
+from app.models import Contestant, Event, Result
 from tests.role_model import REMOVED_ROLES, ROLES
 
 EVENT_ID = uuid.uuid4()
-PRIVATE_FIELDS = ("birth_date", "email", "minidrett_id")
+PRIVATE_FIELDS = ("minidrett_id",)
+NOT_STORED_FIELDS = ("birth_date", "email")
 ADAPTER = "app.adapters.contestants_adapter.ContestantsAdapter"
 RESULTS_ADAPTER = "app.adapters.results_adapter.ResultsAdapter"
 
@@ -52,17 +55,15 @@ NOT_LOGGED_IN = {
 
 @pytest.fixture
 def contestant() -> Contestant:
-    """A contestant with all personal fields set (fake data)."""
+    """A contestant with Minidrett-ID set (fake data)."""
     return Contestant.model_validate(
         {
             "first_name": "Kari",
             "last_name": "Testesen",
-            "birth_date": "2014-01-01",
             "gender": "K",
             "ageclass": "J 12 år",
             "region": "Testkrets",
             "club": "Test IL",
-            "email": "kari@example.com",
             "minidrett_id": "123456",
             "event_id": EVENT_ID,
             "registration_date_time": "2026-01-01T12:00:00",
@@ -146,7 +147,7 @@ def _ranking(client: TestClient, headers: dict[str, str]) -> list[dict[str, Any]
 async def test_not_logged_in_gets_no_personal_data(
     client: TestClient, headers: dict[str, str]
 ) -> None:
-    """Should leave out birth date, email and Minidrett-ID, but keep the rest."""
+    """Should leave out Minidrett-ID, but keep the rest."""
     for c in _contestants(client, headers):
         for field in PRIVATE_FIELDS:
             assert c[field] is None, field
@@ -163,8 +164,86 @@ async def test_logged_in_gets_personal_data(client: TestClient, role: str) -> No
     """Should give all fields to every role."""
     headers = _headers(_token(role))
     for c in _contestants(client, headers):
-        assert c["birth_date"] == "2014-01-01"
-        assert c["email"] == "kari@example.com"
         assert c["minidrett_id"] == "123456"
+        for field in NOT_STORED_FIELDS:
+            assert field not in c, field
     for racer in _ranking(client, headers):
         assert racer["minidrett_id"] == "123456"
+
+
+def _mock_create(mocker: MockFixture) -> Any:
+    """Mock what creating a contestant needs; return the create mock."""
+    event = Event.model_validate(
+        {"id": EVENT_ID, "name": "Test", "date_of_event": "2026-01-01"}
+    )
+    mocker.patch(
+        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
+        return_value=event,
+    )
+    mocker.patch(f"{ADAPTER}.get_contestant_by_name", return_value=None)
+    mocker.patch(f"{ADAPTER}.get_contestant_by_minidrett_id", return_value=None)
+    mocker.patch(f"{ADAPTER}.get_contestant_by_bib", return_value=None)
+    mocker.patch(
+        "app.adapters.raceclasses_adapter.RaceclassesAdapter.get_all_raceclasses",
+        return_value=[],
+    )
+    return mocker.patch(f"{ADAPTER}.create_contestant", return_value=uuid.uuid4())
+
+
+def _stored(create: Any) -> list[dict[str, Any]]:
+    """Return what was given to the database for each created contestant."""
+    return [call.args[1].model_dump() for call in create.call_args_list]
+
+
+@pytest.mark.integration
+async def test_birth_date_and_email_are_not_stored(
+    client: TestClient, mocker: MockFixture, contestant: Contestant
+) -> None:
+    """Should ignore birth date and email when a contestant is created."""
+    create = _mock_create(mocker)
+    body = contestant.model_dump(mode="json")
+    body.update(birth_date="2014-01-01", email="kari@example.com")
+
+    resp = client.post(
+        f"/events/{EVENT_ID}/contestants", json=body, headers=_headers(_token("admin"))
+    )
+
+    assert resp.status_code == 201, resp.text
+    (stored,) = _stored(create)
+    assert stored["minidrett_id"] == "123456"
+    for field in NOT_STORED_FIELDS:
+        assert field not in stored, field
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "file", ["contestants_G11.csv", "contestants_G11_Sportsadmin.csv"]
+)
+async def test_birth_date_and_email_are_not_imported(
+    client: TestClient, mocker: MockFixture, file: str
+) -> None:
+    """Should ignore the birth date and email columns in an import file."""
+    create = _mock_create(mocker)
+    async with aiofiles.open(f"tests/files/{file}", "rb") as f:
+        content = await f.read()
+
+    resp = client.post(
+        f"/events/{EVENT_ID}/contestants/file",
+        files={"file": (file, content)},
+        headers=_headers(_token("admin")),
+    )
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["created"] == 3, resp.text
+    stored = _stored(create)
+    assert len(stored) == 3
+    for contestant in stored:
+        assert contestant["minidrett_id"]
+        for field in NOT_STORED_FIELDS:
+            assert field not in contestant, field
+
+
+def test_contestant_model_has_no_birth_date_or_email() -> None:
+    """Should not have fields for birth date or email at all."""
+    for field in NOT_STORED_FIELDS:
+        assert field not in Contestant.model_fields, field

@@ -98,13 +98,11 @@ async def contestant(event_id: str) -> dict:
     return {
         "first_name": "Cont E.",
         "last_name": "Stant",
-        "birth_date": date(1970, 1, 1).isoformat(),
         "gender": "M",
         "ageclass": "G 12 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": event_id,
         "registration_date_time": "2021-11-08T22:06:30",
     }
@@ -156,13 +154,11 @@ async def test_get_contestant_by_id(
         assert body["id"]
         assert body["first_name"] == contestant["first_name"]
         assert body["last_name"] == contestant["last_name"]
-        assert body["birth_date"] == contestant["birth_date"]
         assert body["gender"] == contestant["gender"]
         assert body["ageclass"] == contestant["ageclass"]
         assert body["region"] == contestant["region"]
         assert body["club"] == contestant["club"]
         assert body["team"] == contestant["team"]
-        assert body["email"] == contestant["email"]
         assert body["registration_date_time"] == contestant["registration_date_time"]
         assert body["event_id"] == event_id
 

@@ -2,7 +2,6 @@
 
 import os
 import uuid
-from datetime import date
 from http import HTTPStatus
 
 import jwt
@@ -60,12 +59,10 @@ async def contestant(event: Event) -> Contestant:
             "ageclass": "G 16 år",
             "first_name": "Cont E.",
             "last_name": "Stant",
-            "birth_date": date(1970, 1, 1).isoformat(),
             "gender": "M",
             "region": "Oslo Skikrets",
             "club": "Lyn Ski",
             "team": "Team Kollen",
-            "email": "post@example.com",
             "event_id": event.id,
             "registration_date_time": "2021-08-31T12:00:00",
         }

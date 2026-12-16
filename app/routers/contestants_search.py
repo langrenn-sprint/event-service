@@ -35,7 +35,7 @@ async def search_for_contestant(
 ) -> list[Contestant]:
     """Search for contestant by first name or last name.
 
-    Without a valid token, birth date, email and Minidrett-ID are left out.
+    Without a valid token, Minidrett-ID is left out.
     """
     name = query.name.strip()
     contestants = await ContestantsAdapter.search_contestants_in_event_by_name(

@@ -58,7 +58,7 @@ async def get_all_contestants(
 ) -> list[Contestant]:
     """Get all contestants in event.
 
-    Without a valid token, birth date, email and Minidrett-ID are left out.
+    Without a valid token, Minidrett-ID is left out.
     """
     if raceclass_name:
         try:
@@ -162,7 +162,7 @@ async def get_contestant_by_id(
 ) -> Contestant:
     """Get a contestant by id.
 
-    Without a valid token, birth date, email and Minidrett-ID are left out.
+    Without a valid token, Minidrett-ID is left out.
     """
     logger.debug(f"Got get request for contestant {contestant_id}")
 

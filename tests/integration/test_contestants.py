@@ -2,7 +2,7 @@
 
 import os
 from copy import deepcopy
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import uuid4
 
@@ -56,13 +56,11 @@ async def contestant(event: Event) -> Contestant:
             "id": "290e70d5-0933-4af0-bb53-1d705ba7eb95",
             "first_name": "Cont E.",
             "last_name": "Stant",
-            "birth_date": date(1970, 1, 1).isoformat(),
             "gender": "M",
             "ageclass": "G 12 år",
             "region": "Oslo Skikrets",
             "club": "Lyn Ski",
             "team": "Team Kollen",
-            "email": "post@example.com",
             "event_id": event.id,
             "registration_date_time": "2021-08-31T12:00:00",
         }
@@ -77,13 +75,11 @@ async def contestant_with_bib(event: Event) -> Contestant:
             "id": "290e70d5-0933-4af0-bb53-1d705ba7eb95",
             "first_name": "Cont E.",
             "last_name": "Stant",
-            "birth_date": date(1970, 1, 1).isoformat(),
             "gender": "M",
             "ageclass": "G 12 år",
             "region": "Oslo Skikrets",
             "club": "Lyn Ski",
             "team": "Team Kollen",
-            "email": "post@example.com",
             "event_id": event.id,
             "registration_date_time": "2021-08-31T12:00:00",
             "bib": 1,
@@ -147,59 +143,6 @@ async def test_create_contestant_good_case(
     )
     assert resp.status_code == 201, resp.json()
     assert f"/events/{event.id}/contestants/{contestant.id}" in resp.headers["Location"]
-
-
-@pytest.mark.integration
-async def test_create_contestant_without_birth_date(
-    client: TestClient,
-    mocker: MockFixture,
-    token: MockFixture,
-    event: Event,
-    contestant: Contestant,
-) -> None:
-    """Should return Created when birth_date is not provided."""
-    contestant_no_birth_date = contestant.model_copy(update={"birth_date": None})
-
-    mocker.patch(
-        "app.adapters.events_adapter.EventsAdapter.get_event_by_id",
-        return_value=event,
-    )
-    mocker.patch(
-        "app.adapters.contestants_adapter.ContestantsAdapter.get_contestant_by_name",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.contestants_adapter.ContestantsAdapter.get_contestant_by_minidrett_id",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.contestants_adapter.ContestantsAdapter.create_contestant",
-        return_value=contestant_no_birth_date.id,
-    )
-    mocker.patch(
-        "app.adapters.contestants_adapter.ContestantsAdapter.get_contestant_by_bib",
-        return_value=None,
-    )
-    mocker.patch(
-        "app.adapters.raceclasses_adapter.RaceclassesAdapter.get_all_raceclasses",
-        return_value=[],
-    )
-
-    request_body = contestant_no_birth_date.model_dump(mode="json")
-
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-    }
-
-    resp = client.post(
-        f"/events/{event.id}/contestants", headers=headers, json=request_body
-    )
-    assert resp.status_code == 201, resp.json()
-    assert (
-        f"/events/{event.id}/contestants/{contestant_no_birth_date.id}"
-        in resp.headers["Location"]
-    )
 
 
 @pytest.mark.integration
@@ -810,17 +753,11 @@ async def test_get_contestant_by_id(
     assert body["id"] == str(contestant.id)
     assert body["first_name"] == contestant.first_name
     assert body["last_name"] == contestant.last_name
-    assert (
-        body["birth_date"] == contestant.birth_date.isoformat()
-        if contestant.birth_date
-        else None
-    )
     assert body["gender"] == contestant.gender
     assert body["ageclass"] == contestant.ageclass
     assert body["region"] == contestant.region
     assert body["club"] == contestant.club
     assert body["team"] == contestant.team
-    assert body["email"] == contestant.email
     assert body["event_id"] == str(contestant.event_id)
     assert (
         body["registration_date_time"] == contestant.registration_date_time.isoformat()
@@ -1308,13 +1245,11 @@ async def test_create_contestant_bib_already_exist(
             bib=1,
             first_name="Bib_Existing_Contestant",
             last_name="Bib_Existing_Contestant",
-            birth_date=date(2000, 1, 1),
             gender="M",
             ageclass="G 12 år",
             region="Region",
             club="Club",
             team="Team",
-            email="bib_existing_contestant@example.com",
             registration_date_time=datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC),
         ),
     )
@@ -1602,13 +1537,11 @@ async def test_update_contestant_by_id_existing_bib_different_contestant(
             bib=1,
             first_name="Bib_Existing_Contestant",
             last_name="Bib_Existing_Contestant",
-            birth_date=date(2000, 1, 1),
             gender="M",
             ageclass="G 12 år",
             region="Region",
             club="Club",
             team="Team",
-            email="a@example.com",
             registration_date_time=datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC),
         ),
     )
