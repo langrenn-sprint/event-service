@@ -155,7 +155,7 @@ class ContestantsService:
         return None
 
     @classmethod
-    async def create_contestants(cls: Any, event_id: UUID, contestants: str) -> dict:  # noqa: C901, PLR0912, PLR0915
+    async def create_contestants(cls: Any, event_id: UUID, contestants: str) -> dict:
         """Create contestants function.
 
         Args:
@@ -201,32 +201,6 @@ class ContestantsService:
             # Validate contestant:
             try:
                 # datetime to string in isoformat:
-                # birth_date to string in isoformat:
-                if _c["birth_date"]:
-                    try:
-                        _c["birth_date"] = (
-                            datetime.strptime(  # noqa: DTZ007
-                                _c["birth_date"], "%d.%m.%Y"
-                            )
-                            .date()
-                            .isoformat()
-                        )
-                    except ValueError:
-                        # We try to parse birth_date in another format, to be more flexible:
-                        try:
-                            _c["birth_date"] = (
-                                datetime.strptime(  # noqa: DTZ007
-                                    _c["birth_date"], "%Y-%m-%d"
-                                )
-                                .date()
-                                .isoformat()
-                            )
-                        except ValueError as e:
-                            msg = (
-                                "Failed to parse birth_date. "
-                                "Expected format: DD.MM.YYYY."
-                            )
-                            raise IllegalValueError(msg) from e
                 if _c["registration_date_time"]:
                     try:
                         _c["registration_date_time"] = datetime.strptime(  # noqa: DTZ007
@@ -382,9 +356,7 @@ async def _parse_contestants_sportsadmin(contestants: str) -> pd.DataFrame:
             "Etternavn",
             "Fornavn",
             "Kjønn",
-            "Fødselsdato",
             "Idrettsnr",
-            "E-post",
             "Org.tilhørighet",
             "Krets/region",
             "Team",
@@ -405,9 +377,7 @@ async def _parse_contestants_sportsadmin(contestants: str) -> pd.DataFrame:
             "last_name",
             "first_name",
             "gender",
-            "birth_date",
             "minidrett_id",
-            "email",
             "club",
             "region",
             "team",
@@ -427,9 +397,7 @@ async def _parse_contestants_i_sonen(contestants: str) -> pd.DataFrame:
             "Fornavn",
             "Etternavn",
             "Kjønn",
-            "Fødselsdato",
             "Person ID",
-            "E-post",
             "Klubb",
             "Krets/region",
             "Team",
@@ -452,9 +420,7 @@ async def _parse_contestants_i_sonen(contestants: str) -> pd.DataFrame:
                 "Fornavn": "first_name",
                 "Etternavn": "last_name",
                 "Kjønn": "gender",
-                "Fødselsdato": "birth_date",
                 "Person ID": "minidrett_id",
-                "E-post": "email",
                 "Klubb": "club",
                 "Krets/region": "region",
                 "Team": "team",

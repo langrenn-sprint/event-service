@@ -1,9 +1,9 @@
 """Contestant model module."""
 
-from datetime import date, datetime
+from datetime import datetime
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 class Contestant(BaseModel):
@@ -16,25 +16,11 @@ class Contestant(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     first_name: str
     last_name: str
-    birth_date: date | None = Field(default=None)
-
-    @field_serializer("birth_date")
-    def serialize_birth_date(self, dt: date | None) -> str | None:
-        """Serialize birth date to ISO format."""
-        return dt.isoformat() if dt else None
-
     gender: str | None = Field(default=None)
     ageclass: str
     region: str | None = Field(default=None)
     club: str
     event_id: UUID
-    email: EmailStr | None = Field(default=None)
-
-    @field_serializer("email")
-    def serialize_email(self, email: EmailStr | None) -> str | None:
-        """Serialize email to string."""
-        return str(email) if email else None
-
     registration_date_time: datetime
 
     @field_serializer("registration_date_time")
@@ -54,4 +40,4 @@ class Contestant(BaseModel):
 
 
 # Personal data not shown to users who are not logged in (GDPR):
-PRIVATE_CONTESTANT_FIELDS = ("birth_date", "email", "minidrett_id")
+PRIVATE_CONTESTANT_FIELDS = ("minidrett_id",)

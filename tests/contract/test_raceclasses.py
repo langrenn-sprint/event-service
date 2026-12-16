@@ -3,7 +3,6 @@
 import logging
 import os
 from collections.abc import AsyncGenerator
-from datetime import date
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote
@@ -352,13 +351,11 @@ async def test_add_contestant_to_raceclass(
     contestant = {
         "first_name": "Cont E.",
         "last_name": "Stant",
-        "birth_date": date(1970, 1, 1).isoformat(),
         "gender": "M",
         "ageclass": "G 16 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": event_id,
         "registration_date_time": "2021-11-08T22:06:30",
     }
@@ -398,13 +395,11 @@ async def test_delete_contestant_to_raceclass(
     contestant = {
         "first_name": "Another Conte.",
         "last_name": "Stant",
-        "birth_date": date(1970, 1, 1).isoformat(),
         "gender": "M",
         "ageclass": "G 16 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": event_id,
         "registration_date_time": "2021-11-08T22:06:30",
     }
@@ -466,13 +461,11 @@ async def test_change_contestants_ageclass(
     contestant = {
         "first_name": "Just Another Conte.",
         "last_name": "Stant",
-        "birth_date": date(1970, 1, 1).isoformat(),
         "gender": "M",
         "ageclass": "G 16 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": event_id,
         "registration_date_time": "2021-11-08T22:06:30",
     }

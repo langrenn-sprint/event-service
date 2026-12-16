@@ -1,7 +1,6 @@
 """Integration test cases for the contestant route."""
 
 import os
-from datetime import date
 from uuid import UUID, uuid4
 
 import jwt
@@ -133,13 +132,11 @@ CONTESTANT_LIST = [
         "id": "11111111-1111-4111-8111-111111111111",
         "first_name": "Cont E.",
         "last_name": "Stant",
-        "birth_date": date(1970, 1, 1).isoformat(),
         "gender": "M",
         "ageclass": "G 12 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": "290e70d5-0933-4af0-bb53-1d705ba7eb95",
         "registration_date_time": "2021-08-31T12:00:00",
     },
@@ -147,13 +144,11 @@ CONTESTANT_LIST = [
         "id": "22222222-2222-4222-8222-222222222222",
         "first_name": "Another Conte.",
         "last_name": "Stant",
-        "birth_date": date(1980, 1, 1).isoformat(),
         "gender": "K",
         "ageclass": "J 12 år",
         "region": "Oslo Skikrets",
         "club": "Lyn Ski",
         "team": "Team Kollen",
-        "email": "post@example.com",
         "event_id": "290e70d5-0933-4af0-bb53-1d705ba7eb95",
         "registration_date_time": "2021-08-31T12:00:00",
     },
